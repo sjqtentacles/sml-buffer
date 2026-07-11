@@ -59,7 +59,7 @@ index; `last` returns `NONE` for an empty buffer. `truncate b n` drops
 everything past the first `n` bytes (a no-op when `n >= length`, clears when
 `n < 0`) while keeping the allocated capacity; `reserve` only ever grows it.
 
-### Example
+### Usage snippet
 
 ```sml
 (* Build a string by appending into a fresh buffer. *)
@@ -81,6 +81,38 @@ val report = Buffer.build (fn b =>
 (* Read back individual bytes / slices. *)
 val sliced = Buffer.contentsSlice (let val b = Buffer.empty ()
                                    in Buffer.addString b "abcdef"; b end) 2 3  (* "cde" *)
+```
+
+## Example
+
+`make example` builds and runs [`examples/demo.sml`](examples/demo.sml), which
+appends strings/chars/ints into a buffer, inspects it with `sub`/`last`/
+`contentsSlice`, shrinks it with `truncate`/`clear`, and exercises `build`/
+`concat`/`concatWith` (output is byte-identical under MLton and Poly/ML):
+
+```
+sml-buffer demo
+
+after initial appends -> Hello, world! 42
+length   = 16
+capacity = 16
+
+sub b 0           = H
+last b            = 2
+contentsSlice 7 5 = world
+
+after addLine calls ->
+Hello, world! 42
+line one
+line two
+
+truncate 16: length 35 -> 16, contents = "Hello, world! 42"
+
+clear: isEmpty = true
+
+build result = built[***]=6
+concat         = abc
+concatWith "," = x,y,z
 ```
 
 ## Build & test
@@ -115,6 +147,9 @@ lib/github.com/sjqtentacles/sml-buffer/
   buffer.sml    Buffer structure (doubling CharArray)
   sources.mlb   ordered source list
   sml-buffer.mlb  public basis
+examples/
+  demo.sml      buffer build/inspect/shrink walkthrough
+  sources.mlb   MLB entry point for the demo
 test/
   harness.sml   shared assertion harness
   test.sml      the suite (53 checks)
