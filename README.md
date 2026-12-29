@@ -152,7 +152,7 @@ examples/
   sources.mlb   MLB entry point for the demo
 test/
   harness.sml   shared assertion harness
-  test.sml      the suite (53 checks)
+  test.sml      the suite (67 checks)
   entry.sml     defines main
   main.sml      MLton top-level call
 tools/polybuild Poly/ML build wrapper
@@ -160,7 +160,7 @@ tools/polybuild Poly/ML build wrapper
 
 ## Tests
 
-53 deterministic checks covering append (char/string/substring/buffer), the
+67 deterministic checks covering append (char/string/substring/buffer), the
 `addChars`/`addInt`/`addLine` helpers, `capacity`/`reserve`/`truncate`,
 `last`/`update`/`contentsSlice` with `Subscript` bounds checks,
 `appChars`/`foldChars` iteration, length and bounds-checked `sub`,
