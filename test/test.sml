@@ -151,6 +151,62 @@ struct
       val () = checkString "foldChars reverse"
                  ("olleh", String.implode (Buffer.foldChars (fn (c, a) => c :: a) [] ab))
       val () = checkInt "foldChars empty" (0, Buffer.foldChars (fn (_, a) => a + 1) 0 (Buffer.empty ()))
+
+      val () = section "Buffer self-append and mutation during traversal"
+
+      val sb = Buffer.empty ()
+      val () = Buffer.addBuffer sb sb
+      val () = checkString "addBuffer empty to itself" ("", Buffer.contents sb)
+      val () = Buffer.addString sb "0123456789"
+      val () = Buffer.addBuffer sb sb   (* 20 bytes: grows past the first array *)
+      val () = checkString "addBuffer to itself doubles the contents"
+                 ("01234567890123456789", Buffer.contents sb)
+
+      (* The guard keeps a regression from looping forever. *)
+      exception Runaway
+      fun guarded visits = (visits := !visits + 1; if !visits > 100 then raise Runaway else ())
+      fun holding s = let val b = Buffer.empty () in Buffer.addString b s; b end
+
+      val mb = holding "ab"
+      val visits = ref 0
+      val () = Buffer.appChars (fn c => (guarded visits; Buffer.addChar mb c)) mb
+               handle Runaway => ()
+      val () = checkInt "appChars does not visit appended bytes" (2, !visits)
+      val () = checkString "appChars callback may append" ("abab", Buffer.contents mb)
+
+      val fb = holding "ab"
+      val visits = ref 0
+      val seen = Buffer.foldChars
+                   (fn (c, a) => (guarded visits; Buffer.addChar fb #"z"; c :: a)) [] fb
+                 handle Runaway => []
+      val () = checkString "foldChars does not visit appended bytes"
+                 ("ba", String.implode seen)
+      val () = checkString "foldChars callback may append" ("abzz", Buffer.contents fb)
+
+      val cb = holding "abc"
+      val visits = ref 0
+      val () = Buffer.appChars (fn _ => (guarded visits; Buffer.clear cb)) cb
+      val () = checkInt "appChars stops when the buffer is cleared" (1, !visits)
+
+      val () = section "Buffer sizes near the int limit"
+
+      val maxInt = valOf Int.maxInt
+      fun raises isExpected thunk = (ignore (thunk ()); false) handle e => isExpected e
+      val subscript = raises (fn Subscript => true | _ => false)
+      val tooBig = raises (fn Size => true | _ => false)
+      val () = check "contentsSlice huge length raises Subscript"
+                 (subscript (fn () => Buffer.contentsSlice lb 1 2147483647))
+      val () = check "contentsSlice maxInt length raises Subscript"
+                 (subscript (fn () => Buffer.contentsSlice lb 1 maxInt))
+      val () = check "contentsSlice maxInt start raises Subscript"
+                 (subscript (fn () => Buffer.contentsSlice lb maxInt 1))
+      val () = checkString "contentsSlice at the end is empty" ("", Buffer.contentsSlice lb 6 0)
+      val () = check "contentsSlice past the end raises Subscript"
+                 (subscript (fn () => Buffer.contentsSlice lb 7 0))
+      val () = check "addChars beyond maxLen raises Size"
+                 (tooBig (fn () => Buffer.addChars lb #"x" maxInt))
+      val () = checkString "a refused append leaves the buffer intact"
+                 ("Zbcdef", Buffer.contents lb)
     in
       ()
     end

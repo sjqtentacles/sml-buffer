@@ -22,11 +22,13 @@ sig
   (* Current allocated capacity in bytes (>= length). *)
   val capacity  : buffer -> int
 
-  (* Append operations (all mutate the buffer in place). *)
+  (* Append operations (all mutate the buffer in place). They, and `reserve`,
+     raise Size if the result would exceed CharArray.maxLen. *)
   val addChar   : buffer -> char -> unit
   val addString : buffer -> string -> unit
   val addSubstring : buffer -> substring -> unit
-  (* Append the contents of another buffer (the source is not modified). *)
+  (* Append the contents of another buffer (the source is not modified, unless it is
+     the destination itself, which doubles its contents). *)
   val addBuffer : buffer -> buffer -> unit
   (* Append the char `c` repeated `n` times (n <= 0 appends nothing). *)
   val addChars  : buffer -> char -> int -> unit
@@ -49,7 +51,8 @@ sig
      does not change the length). *)
   val update    : buffer -> int -> char -> unit
 
-  (* Iterate over the live bytes in order. *)
+  (* Iterate over the live bytes in order. Bytes the callback appends to the
+     same buffer are not visited. *)
   val appChars  : (char -> unit) -> buffer -> unit
   val foldChars : (char * 'a -> 'a) -> 'a -> buffer -> 'a
 
