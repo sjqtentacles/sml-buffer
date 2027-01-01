@@ -445,8 +445,11 @@ struct
                  (subscript (fn () => Buffer.patchWord32LE pb 8 0w0))
       val () = check "patchWord32BE negative raises Subscript"
                  (subscript (fn () => Buffer.patchWord32BE pb ~1 0w0))
+      (* Read through a ref: Poly/ML 5.7.1 on x86-64 fails with "InternalError:
+         int32Signed" when maxInt is compiled into this call as a constant. *)
+      val maxIntCell = ref maxInt
       val () = check "patchWord32LE maxInt raises Subscript"
-                 (subscript (fn () => Buffer.patchWord32LE pb maxInt 0w0))
+                 (subscript (fn () => Buffer.patchWord32LE pb (!maxIntCell) 0w0))
       val () = check "patchWord32BE on a 3-byte buffer raises Subscript"
                  (subscript (fn () => Buffer.patchWord32BE (holding "abc") 0 0w0))
       val () = check "patchWord32BE on an empty buffer raises Subscript"
