@@ -42,3 +42,44 @@ val () = print ("\nbuild result = " ^ built ^ "\n")
 
 val () = print ("concat         = " ^ Buffer.concat ["a", "b", "c"] ^ "\n")
 val () = print ("concatWith \",\" = " ^ Buffer.concatWith "," ["x", "y", "z"] ^ "\n")
+
+(* A length-prefixed binary frame: reserve the prefix, write the payload,
+   then back-fill the payload length. *)
+val frame = Buffer.empty ()
+val () = Buffer.addWord32BE frame 0w0
+val () = Buffer.addWord8 frame 0wx01
+val () = Buffer.addWord16LE frame 0wxBEEF
+val () = Buffer.addUtf8 frame 0wx20AC
+val () = Buffer.patchWord32BE frame 0 (Word32.fromInt (Buffer.length frame - 4))
+val hex = Buffer.build (fn hb =>
+  Buffer.addSeparated hb " " (Buffer.addHexByte hb)
+    (Word8Vector.foldr (op ::) [] (Buffer.toBytes frame)))
+val () = print ("\nframe bytes    = " ^ hex ^ "\n")
+
+(* Text appends that write `-` rather than SML's `~`. *)
+val json = Buffer.build (fn jb =>
+  (Buffer.addString jb "{\"delta\": ";
+   Buffer.addIntDec jb ~12;
+   Buffer.addString jb ", \"ratio\": ";
+   Buffer.addRealFixed jb 2 ~0.5;
+   Buffer.addString jb ", \"id\": \"";
+   Buffer.addIntPadded jb { width = 6, pad = #"0" } 42;
+   Buffer.addString jb "\", \"ok\": ";
+   Buffer.addBool jb true;
+   Buffer.addString jb ", \"note\": \"";
+   Buffer.addTranslated jb (fn #"\"" => "\\\"" | c => String.str c) "say \"hi\"";
+   Buffer.addString jb "\"}"))
+val () = print ("json           = " ^ json ^ "\n")
+
+(* Editing and search in place. *)
+val e = Buffer.fromString "Hello, world!"
+val () = Buffer.replaceRange e 7 5 "buffer"
+val () = Buffer.insert e 0 ">> "
+val () = print ("\nafter edits    = " ^ Buffer.contents e ^ "\n")
+val () = print ("indexOfString  = "
+                ^ Int.toString (valOf (Buffer.indexOfString e 0 "buffer")) ^ "\n")
+val () = print ("endsWith \"!\"   = " ^ Bool.toString (Buffer.endsWith e "!") ^ "\n")
+val () = Buffer.deleteRange e 0 3
+val () = Buffer.mapInPlace Char.toUpper e
+val () = Buffer.reverse e
+val () = print ("upper+reversed = " ^ Buffer.contents e ^ "\n")
